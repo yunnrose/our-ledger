@@ -16,9 +16,9 @@ export function buildExpenseShares(amount, payer, splitType = "split") {
     : { peijun: amount - payerShare, benson: payerShare };
 }
 
-export function calculateV2Settlement(transactions = {}) {
+export function calculateV2Settlement(transactions = {}, now = new Date()) {
   let net = 0, monthlyExpense = 0, pendingCount = 0;
-  const month = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei",year:"numeric",month:"2-digit"}).format(new Date()).replace("/", "-");
+  const month = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei",year:"numeric",month:"2-digit"}).format(now);
   for (const tx of Object.values(transactions || {})) {
     if (!tx || tx.status === "voided") continue;
     if (tx.type === "expense" && tx.status === "pending") { pendingCount++; continue; }
