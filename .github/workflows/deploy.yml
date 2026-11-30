@@ -28,12 +28,13 @@ jobs:
           node-version: 22
 
       - name: Run ledger domain tests
-        run: node --test tests/ledger-core.test.js
+        run: node --test tests/*.test.js
 
       - name: Check JavaScript syntax
         run: |
           node --check v2/app.js
           node --check functions/index.js
+          node --check v2/ledger-domain.js
 
       - name: Validate Firebase configuration JSON
         run: |
