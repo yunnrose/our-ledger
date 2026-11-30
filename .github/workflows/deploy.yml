@@ -86,3 +86,5 @@ jobs:
           publish_branch: gh-pages
           publish_dir: dist
           force_orphan: true
+
+# v2 release artifact is assembled only on the main-branch deployment job.
