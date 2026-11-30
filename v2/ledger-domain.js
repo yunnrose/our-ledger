@@ -18,7 +18,8 @@ export function buildExpenseShares(amount, payer, splitType = "split") {
 
 export function calculateV2Settlement(transactions = {}, now = new Date()) {
   let net = 0, monthlyExpense = 0, pendingCount = 0;
-  const month = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei",year:"numeric",month:"2-digit"}).format(now);
+  const parts = new Intl.DateTimeFormat("en-US", {timeZone:"Asia/Taipei",year:"numeric",month:"2-digit"}).formatToParts(now);
+  const month = parts.find(p => p.type === "year").value + "-" + parts.find(p => p.type === "month").value;
   for (const tx of Object.values(transactions || {})) {
     if (!tx || tx.status === "voided") continue;
     if (tx.type === "expense" && tx.status === "pending") { pendingCount++; continue; }
@@ -33,7 +34,7 @@ export function calculateV2Settlement(transactions = {}, now = new Date()) {
     } else if (tx.type === "repayment" && tx.status === "confirmed") {
       const amount = integerAmount(tx.amount);
       if (!amount || !MEMBER_KEYS.includes(tx.payer) || !MEMBER_KEYS.includes(tx.receiver) || tx.payer === tx.receiver) continue;
-      net += tx.payer === "benson" ? -amount : amount;
+      net += tx.payer === "benson" ? amount : -amount;
     }
   }
   return { net, monthlyExpense, pendingCount };
