@@ -1,4 +1,5 @@
 import * as firebaseWebConfig from "../js/firebase-config.js";
+import { calculateV2Settlement, calculateExperience, buildExpenseShares, validateRepayment, validateNewTransaction } from "./ledger-domain.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { getAuth, signInWithCustomToken, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -25,36 +26,10 @@ $("expensePayer").value = "peijun"; $("repayPayer").value = "peijun"; $("repayRe
 
 function status(message, target="loginHint"){ const el=$(target); if(el) el.textContent=message; }
 function validAmount(v){ const n=Number(v); return Number.isSafeInteger(n)&&n>0?n:null; }
-function calc(){
-  let net=0, month=0, pending=0, confirmed=0, pendingDone=0;
-  const m=today().slice(0,7);
-  for(const tx of Object.values(transactions)){
-    if(!tx||tx.status==="voided") continue;
-    if(tx.type==="expense"&&tx.status==="pending"){pending++;continue;}
-    if(tx.type==="expense"&&tx.status==="confirmed"){
-      const amount=validAmount(tx.amount); if(!amount) continue;
-      const shares=tx.shares||{};
-      const own=Number(shares[tx.payer]||0);
-      if(tx.payer==="peijun") net+=amount-own; else net-=amount-own;
-      if(String(tx.date||"").startsWith(m)) month+=amount;
-      confirmed++;
-    } else if(tx.type==="repayment"&&tx.status==="confirmed"){
-      const amount=validAmount(tx.amount); if(!amount) continue;
-      net += tx.payer==="benson" ? -amount : amount;
-      confirmed++;
-    }
-  }
-  return {net,month,pending,confirmed,pendingDone};
-}
-function calcXp(){
-  const live=Object.values(transactions).filter(t=>t&&t.status!=="voided");
-  const expenses=live.filter(t=>t.type==="expense"&&t.status==="confirmed").length;
-  const repayments=live.filter(t=>t.type==="repayment"&&t.status==="confirmed").length;
-  const pendingCompleted=live.filter(t=>t.type==="expense"&&t.status==="confirmed"&&t.completedFromPending===true).length;
-  return expenses*10+repayments*10+pendingCompleted*15;
-}
+function calc(){ return calculateV2Settlement(transactions); }
+function calcXp(){ return calculateExperience(transactions).xp; }
 function renderRpg(){
-  const xp=calcXp(), level=Math.floor(xp/100)+1, within=xp%100;
+  const progression=calculateExperience(transactions), xp=progression.xp, level=progression.level, within=progression.progress;
   $("xpLabel").textContent="Lv. "+level+" · "+within+" / 100 EXP";
   $("xpProgress").style.width=within+"%";
   const todays=Object.values(transactions).filter(t=>t&&t.status!=="voided"&&t.date===today());
@@ -164,21 +139,15 @@ $("expenseForm").addEventListener("submit",async e=>{
   if(!title){alert("請輸入項目名稱。");return;}if(raw!==""&&!amount){alert("金額必須是大於 0 的整數。");return;}
   const payer=$("expensePayer").value,split=$("expenseSplit").value;
   let shares={peijun:0,benson:0};
-  if(amount!==null){
-    if(split==="peijun")shares.peijun=amount;
-    else if(split==="benson")shares.benson=amount;
-    else{const payerShare=Math.ceil(amount/2);shares[payer]=payerShare;shares[payer==="peijun"?"benson":"peijun"]=amount-payerShare;}
-  }
+  if(amount!==null) shares=buildExpenseShares(amount,payer,split);
   await addTransaction({type:"expense",title,amount:amount??0,payer,splitType:split,shares,date:$("expenseDate").value,category:$("expenseCategory").value,note:$("expenseNote").value.trim(),status:amount===null?"pending":"confirmed"});
   $("expenseForm").reset();$("expenseDate").value=today();
 });
 $("repaymentForm").addEventListener("submit",async e=>{
   e.preventDefault();const payer=$("repayPayer").value,receiver=$("repayReceiver").value,amount=validAmount($("repayAmount").value);
   if(!amount||payer===receiver){alert("請確認還款人、收款人與正整數金額。");return;}
-  const net=calc().net,expected=net>0?"benson":net<0?"peijun":null;
-  if(!expected){alert("目前沒有待結清款項。");return;}
-  if(payer!==expected){alert("目前應由"+memberName(expected)+"還款。");return;}
-  if(amount>Math.abs(net)){alert("還款金額不可超過目前未結清金額 "+money(Math.abs(net))+"。");return;}
+  const error=validateRepayment({payer,receiver,amount},calc().net);
+  if(error){const messages={payer_receiver:"請確認還款人與收款人。",invalid_amount:"還款金額必須是正整數。",nothing_due:"目前沒有待結清款項。",wrong_payer:"還款方向不正確。",overpayment:"還款金額不可超過目前未結清金額 "+money(Math.abs(calc().net))+"。",wrong_receiver:"收款人不符合目前結算方向。"};alert(messages[error]||"還款資料不正確。");return;}
   await addTransaction({type:"repayment",title:"還款",amount,payer,receiver,date:$("repayDate").value,status:"confirmed"});
   $("repaymentForm").reset();$("repayDate").value=today();
 });
