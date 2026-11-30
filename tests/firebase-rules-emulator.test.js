@@ -80,3 +80,27 @@ test("稽核紀錄允許新增，不允許覆寫或刪除",async()=>{
   await assertFails(set(log,{...data,reason:"tampered"}));
   await assertFails(set(log,null));
 });
+
+
+test("已確認帳目不可改寫核心欄位；只能作廢，作廢後不可復原",async()=>{
+  const db=memberDb();
+  const record=ref(db,"ourLittleLedger/transactions/immutable");
+  await assertSucceeds(set(record,expense()));
+  await assertFails(update(record,{payer:"benson"}));
+  await assertFails(update(record,{amount:2000,shares:{peijun:1000,benson:1000}}));
+  await assertFails(update(record,{shares:{peijun:400,benson:600}}));
+  await assertFails(update(record,{createdBy:"benson"}));
+  await assertFails(update(record,{createdAt:1}));
+  await assertFails(update(record,{title:"遭到竄改"}));
+  await assertSucceeds(update(record,{status:"voided",voidReason:"重複",voidedBy:"peijun",voidedAt:Date.now()}));
+  await assertFails(update(record,{status:"confirmed"}));
+});
+
+test("待補紀錄只能補上金額完成或作廢，不可改寫原始描述",async()=>{
+  const db=memberDb();
+  const record=ref(db,"ourLittleLedger/transactions/pending-transition");
+  await assertSucceeds(set(record,expense({amount:0,status:"pending",shares:{peijun:0,benson:0}})));
+  await assertFails(update(record,{title:"改掉原始項目"}));
+  await assertSucceeds(update(record,{amount:120,shares:{peijun:60,benson:60},status:"confirmed",completedFromPending:true,updatedAt:Date.now()}));
+  await assertFails(update(record,{status:"pending"}));
+});
