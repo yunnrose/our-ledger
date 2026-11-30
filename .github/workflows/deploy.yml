@@ -30,6 +30,16 @@ jobs:
       - name: Run ledger domain tests
         run: node --test tests/ledger-core.test.js
 
+      - name: Check JavaScript syntax
+        run: |
+          node --check v2/app.js
+          node --check functions/index.js
+
+      - name: Validate Firebase configuration JSON
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('database.rules.v2.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8'))"
+
   deploy:
     name: Publish gh-pages branch
     if: github.event_name != 'pull_request'
