@@ -7,14 +7,14 @@ test("平分消費：Benson 付 1000、佩筠付 600，佩筠欠 Benson 200", ()
     a: { type:"expense", amount:1000, payer:"Benson", splitType:"split", date:"2026-11-25" },
     b: { type:"expense", amount:600, payer:"佩筠", splitType:"split", date:"2026-11-25" }
   }, new Date("2026-11-25T04:00:00Z"));
-  assert.equal(r.netBalance, 200);
+  assert.equal(r.netBalance, -200);
   assert.equal(r.totalExpense, 1600);
   assert.deepEqual(describeSettlement(r.netBalance), { debtor:"佩筠", creditor:"Benson", amount:200, label:"佩筠應付給 Benson" });
 });
 
 test("對方全額負擔：Benson 墊付 300，佩筠欠 300", () => {
   const r = calculateLedger({ a:{ type:"expense", amount:300, payer:"Benson", splitType:"advance", date:"2026-11-25" } });
-  assert.equal(r.netBalance, 300);
+  assert.equal(r.netBalance, -300);
 });
 
 test("待補不納入支出及結算", () => {
@@ -29,7 +29,7 @@ test("還款方向抵銷欠款", () => {
     a:{ type:"expense", amount:1000, payer:"Benson", splitType:"split", date:"2026-11-25" },
     b:{ type:"settlement", amount:300, payer:"佩筠", receiver:"Benson", date:"2026-11-25" }
   });
-  assert.equal(r.netBalance, 200);
+  assert.equal(r.netBalance, -200);
 });
 
 test("自然語言辨識今天早餐與我付", () => {
@@ -49,7 +49,7 @@ test("自然語言辨識待補", () => {
 });
 
 test("還款不能超過餘額", () => {
-  assert.match(validateSettlement({payer:"佩筠",receiver:"Benson",amount:301}, 300), /超過/);
+  assert.match(validateSettlement({payer:"Benson",receiver:"佩筠",amount:301}, 300), /超過/);
 });
 
 test("舊版還款紀錄沒有 receiver 時仍可正確結算", () => {
@@ -57,7 +57,7 @@ test("舊版還款紀錄沒有 receiver 時仍可正確結算", () => {
     a:{ type:"expense", amount:1000, payer:"Benson", splitType:"split", date:"2026-11-25" },
     b:{ type:"settlement", amount:300, payer:"佩筠", date:"2026-11-25" }
   });
-  assert.equal(r.netBalance, 200);
+  assert.equal(r.netBalance, -200);
 });
 
 test("撤銷紀錄保留在資料中但不參與結算", () => {
@@ -127,4 +127,25 @@ test("自然語言辨識完整日期，支援月曆選日補登", () => {
   assert.equal(r.transaction.amount, 850);
   assert.equal(r.transaction.payer, "Benson");
   assert.equal(r.transaction.date, "2026-11-20");
+});
+
+
+test("奇數金額平分時付款人多負擔 1 元", () => {
+  const r = calculateLedger({ a:{ type:"expense", amount:101, payer:"佩筠", splitType:"split", date:"2026-11-25" } });
+  assert.equal(r.share["佩筠"], 51);
+  assert.equal(r.share["Benson"], 50);
+  assert.equal(r.netBalance, 50);
+});
+
+test("奇數金額由 Benson 付款時，Benson 多負擔 1 元", () => {
+  const r = calculateLedger({ a:{ type:"expense", amount:101, payer:"Benson", splitType:"split", date:"2026-11-25" } });
+  assert.equal(r.share["Benson"], 51);
+  assert.equal(r.share["佩筠"], 50);
+  assert.equal(r.netBalance, -50);
+});
+
+
+test("金額必須為整數，不可默默四捨五入", () => {
+  assert.equal(parseNaturalLanguage("咖啡 12.5", "佩筠").ok, false);
+  assert.equal(parseNaturalLanguage("Benson 還給 佩筠 12.5", "Benson").ok, false);
 });
