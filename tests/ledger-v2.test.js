@@ -117,7 +117,7 @@ test("新增支出 schema 驗證：有效、待補及無效 shares",()=>{
   assert.equal(validateNewTransaction(expense({amount:0,status:"pending",shares:{peijun:0,benson:0}}),"peijun"),null);
   assert.equal(validateNewTransaction(expense({shares:{peijun:600,benson:500}}),"peijun"),"invalid_shares");
   assert.equal(validateNewTransaction(expense({title:""}),"peijun"),"invalid_title");
-  assert.equal(validateNewTransaction(expense({date:"2026-02-30"}),"peijun"),null); // date shape is checked; calendar validity is server-side TODO
+  assert.equal(validateNewTransaction(expense({date:"2026-02-30"}),"peijun"),"invalid_date");
 });
 
 test("還款 schema 驗證拒絕付款人等於收款人",()=>{
