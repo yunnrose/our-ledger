@@ -64,7 +64,7 @@ export function validateNewTransaction(tx, operator) {
   if (!tx || !["expense", "repayment"].includes(tx.type)) return "invalid_type";
   if (!MEMBER_KEYS.includes(operator) || !MEMBER_KEYS.includes(tx.payer)) return "invalid_member";
   if (typeof tx.title !== "string" || !tx.title.trim() || tx.title.length > 80) return "invalid_title";
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(tx.date || "")) return "invalid_date";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tx.date || "")) return "invalid_date";
   const [year, month, day] = tx.date.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "invalid_date";
