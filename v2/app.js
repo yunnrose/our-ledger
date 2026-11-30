@@ -15,7 +15,8 @@ const config = firebaseWebConfig.firebaseConfig;
 if (!config) throw new Error("Firebase 設定缺少 firebaseConfig 匯出。");
 const app = initializeApp(config);
 const appCheckSiteKey = firebaseWebConfig.appCheckSiteKey || "";
-if (appCheckSiteKey) initializeAppCheck(app,{provider:new ReCaptchaV3Provider(appCheckSiteKey),isTokenAutoRefreshEnabled:true});
+if (!appCheckSiteKey) throw new Error("缺少 App Check Site Key，為確保登入安全，已停止啟動。請在 Firebase_CONFIG_JS 設定 appCheckSiteKey。");
+initializeAppCheck(app,{provider:new ReCaptchaV3Provider(appCheckSiteKey),isTokenAutoRefreshEnabled:true});
 const auth = getAuth(app), db = getDatabase(app), functions = getFunctions(app,"asia-southeast1");
 const redeemInvitation = httpsCallable(functions,"redeemInvitation");
 let currentMember = null, transactions = {}, unsubscribe = null, busy = false;
@@ -59,7 +60,7 @@ function render(){
   const s=calc();
   $("balanceValue").textContent=money(Math.abs(s.net));
   $("balanceCaption").textContent=s.net>0?"Benson 應付給佩筠":s.net<0?"佩筠應付給 Benson":"目前帳目已平衡 ♡";
-  $("monthTotal").textContent=money(s.month); $("pendingTotal").textContent=s.pending+" 筆";
+  $("monthTotal").textContent=money(s.monthlyExpense); $("pendingTotal").textContent=s.pendingCount+" 筆";
   $("signedInAs").textContent=memberName(currentMember)+" · 即時雲端同步中";
   renderRpg();
   const root=$("recentRecords");root.className="records";
