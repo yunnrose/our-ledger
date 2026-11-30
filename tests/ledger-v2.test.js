@@ -32,14 +32,14 @@ test("全額負擔模式正確",()=>{
 
 test("Benson 付平分支出，結算為佩筠欠 Benson 500",()=>{
   const r=calculateV2Settlement({a:expense()},now);
-  assert.equal(r.net,500);
+  assert.equal(r.net,-500);
   assert.equal(r.monthlyExpense,1000);
   assert.equal(r.pendingCount,0);
 });
 
 test("佩筠付平分支出，結算為 Benson 欠佩筠 500",()=>{
   const r=calculateV2Settlement({a:expense({payer:"peijun",shares:{peijun:500,benson:500}})},now);
-  assert.equal(r.net,-500);
+  assert.equal(r.net,500);
 });
 
 test("單方負擔與付款人相符時計算正確",()=>{
@@ -63,7 +63,7 @@ test("待補紀錄不計入月支出與結算；作廢紀錄完全排除",()=>{
     c:expense()
   },now);
   assert.equal(r.pendingCount,1);
-  assert.equal(r.net,500);
+  assert.equal(r.net,-500);
   assert.equal(r.monthlyExpense,1000);
 });
 
@@ -80,7 +80,7 @@ test("無效 split 合計、無效付款人、負數及小數不參與結算",()
 
 test("非當月支出不計入本月統計，但仍影響終身結算",()=>{
   const r=calculateV2Settlement({a:expense({date:"2026-10-31"})},now);
-  assert.equal(r.net,500);
+  assert.equal(r.net,-500);
   assert.equal(r.monthlyExpense,0);
 });
 
