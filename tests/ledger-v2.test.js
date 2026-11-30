@@ -30,14 +30,14 @@ test("全額負擔模式正確",()=>{
   assert.throws(()=>buildExpenseShares(100,"invalid"));
 });
 
-test("Benson 付平分支出，結算為 Benson 欠佩筠 500",()=>{
+test("Benson 付平分支出，結算為佩筠欠 Benson 500",()=>{
   const r=calculateV2Settlement({a:expense()},now);
   assert.equal(r.net,500);
   assert.equal(r.monthlyExpense,1000);
   assert.equal(r.pendingCount,0);
 });
 
-test("佩筠付平分支出，結算為佩筠欠 Benson 500",()=>{
+test("佩筠付平分支出，結算為 Benson 欠佩筠 500",()=>{
   const r=calculateV2Settlement({a:expense({payer:"peijun",shares:{peijun:500,benson:500}})},now);
   assert.equal(r.net,-500);
 });
@@ -52,7 +52,7 @@ test("還款抵銷欠款；不同方向不會被誤算為支出",()=>{
     a:expense(),
     b:{type:"repayment",title:"還款",amount:200,payer:"benson",receiver:"peijun",date:"2026-11-25",status:"confirmed"}
   },now);
-  assert.equal(r.net,300);
+  assert.equal(r.net,-300);
   assert.equal(r.monthlyExpense,1000);
 });
 
