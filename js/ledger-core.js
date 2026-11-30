@@ -27,8 +27,8 @@ export function toTwdInteger(value) {
 
 /**
  * Net balance convention:
- *   positive => 佩筠 owes Benson
- *   negative => Benson owes 佩筠
+ *   positive => Benson owes 佩筠
+ *   negative => 佩筠 owes Benson
  */
 export function calculateLedger(transactions = {}, now = new Date()) {
   const month = taiwanDateString(now).slice(0, 7);
@@ -72,14 +72,14 @@ export function calculateLedger(transactions = {}, now = new Date()) {
     if (String(tx.date || "").startsWith(month)) result.monthlyExpense += amount;
 
     const splitType = tx.splitType || DEFAULT_SPLIT;
-    const payerShare = splitType === "advance" ? 0 : Math.floor(amount / 2);
+    const payerShare = splitType === "advance" ? 0 : Math.ceil(amount / 2);
     const otherShare = splitType === "advance" ? amount : amount - payerShare;
     result.share[tx.payer] += payerShare;
     const other = tx.payer === "Benson" ? "佩筠" : "Benson";
     result.share[other] += otherShare;
 
     // Only the amount paid on behalf of the other member affects settlement.
-    result.netBalance += tx.payer === "Benson" ? otherShare : -otherShare;
+    result.netBalance += tx.payer === "Benson" ? -otherShare : otherShare;
   }
 
   result.netBalance = Math.round(result.netBalance);
@@ -91,8 +91,8 @@ export function calculateLedger(transactions = {}, now = new Date()) {
 export function describeSettlement(netBalance) {
   if (netBalance === 0) return { debtor: null, creditor: null, amount: 0, label: "目前完全結清" };
   return netBalance > 0
-    ? { debtor: "佩筠", creditor: "Benson", amount: netBalance, label: "佩筠應付給 Benson" }
-    : { debtor: "Benson", creditor: "佩筠", amount: Math.abs(netBalance), label: "Benson 應付給佩筠" };
+    ? { debtor: "Benson", creditor: "佩筠", amount: netBalance, label: "Benson 應付給佩筠" }
+    : { debtor: "佩筠", creditor: "Benson", amount: Math.abs(netBalance), label: "佩筠應付給 Benson" };
 }
 
 export function parseNaturalLanguage(input, operator, now = new Date()) {
@@ -157,7 +157,7 @@ export function validateSettlement({ payer, receiver, amount }, netBalance) {
   if (!MEMBERS.includes(payer) || !MEMBERS.includes(receiver) || payer === receiver)
     return "請選擇正確的付款人及收款人";
   if (!Number.isSafeInteger(amount) || amount <= 0) return "還款金額必須是正整數";
-  const expectedPayer = netBalance > 0 ? "佩筠" : netBalance < 0 ? "Benson" : null;
+  const expectedPayer = netBalance > 0 ? "Benson" : netBalance < 0 ? "佩筠" : null;
   if (!expectedPayer) return "目前沒有待結清的款項";
   if (payer !== expectedPayer) return `目前應由${expectedPayer}還款`;
   if (amount > Math.abs(netBalance)) return "還款金額不可超過目前未結清金額";
