@@ -143,3 +143,9 @@ test("奇數金額由 Benson 付款時，Benson 多負擔 1 元", () => {
   assert.equal(r.share["佩筠"], 50);
   assert.equal(r.netBalance, -50);
 });
+
+
+test("金額必須為整數，不可默默四捨五入", () => {
+  assert.equal(parseNaturalLanguage("咖啡 12.5", "佩筠").ok, false);
+  assert.equal(parseNaturalLanguage("Benson 還給 佩筠 12.5", "Benson").ok, false);
+});
