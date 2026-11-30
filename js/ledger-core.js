@@ -58,7 +58,7 @@ export function calculateLedger(transactions = {}, now = new Date()) {
       if (!MEMBERS.includes(tx.payer) || !MEMBERS.includes(receiver) ||
           tx.payer === receiver || amount <= 0) continue;
       // Legacy rows omit receiver; infer the historical opposite member.
-      result.netBalance += tx.payer === "Benson" ? amount : -amount;
+      result.netBalance += tx.payer === "Benson" ? -amount : amount;
       result.settlements += amount;
       continue;
     }
