@@ -27,7 +27,7 @@ export function calculateV2Settlement(transactions = {}, now = new Date()) {
       const amount = integerAmount(tx.amount);
       const shares = tx.shares || {};
       if (!amount || !MEMBER_KEYS.includes(tx.payer) ||
-          !integerAmount(shares.peijun, {allowZero:true}) || !integerAmount(shares.benson, {allowZero:true}) ||
+          integerAmount(shares.peijun, {allowZero:true}) === null || integerAmount(shares.benson, {allowZero:true}) === null ||
           shares.peijun + shares.benson !== amount) continue;
       net += tx.payer === "peijun" ? amount - shares.peijun : -(amount - shares.benson);
       if (String(tx.date || "").startsWith(month)) monthlyExpense += amount;
@@ -72,7 +72,7 @@ export function validateNewTransaction(tx, operator) {
     if (tx.status === "pending") return tx.amount === 0 ? null : "invalid_pending_amount";
     if (tx.status !== "confirmed" || !integerAmount(tx.amount)) return "invalid_expense_amount";
     const s = tx.shares || {};
-    if (!integerAmount(s.peijun, {allowZero:true}) || !integerAmount(s.benson, {allowZero:true}) || s.peijun + s.benson !== tx.amount) return "invalid_shares";
+    if (integerAmount(s.peijun, {allowZero:true}) === null || integerAmount(s.benson, {allowZero:true}) === null || s.peijun + s.benson !== tx.amount) return "invalid_shares";
     return null;
   }
   if (tx.status !== "confirmed" || !integerAmount(tx.amount) || !MEMBER_KEYS.includes(tx.receiver) || tx.receiver === tx.payer) return "invalid_repayment";
