@@ -19,10 +19,10 @@ export function addDays(dateString, days) {
 
 export function toTwdInteger(value) {
   const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0) {
-    throw new Error("金額必須是大於或等於 0 的有效數字");
+  if (!Number.isSafeInteger(amount) || amount < 0) {
+    throw new Error("金額必須是大於或等於 0 的整數");
   }
-  return Math.round(amount);
+  return amount;
 }
 
 /**
@@ -51,7 +51,7 @@ export function calculateLedger(transactions = {}, now = new Date()) {
       continue;
     }
     const amount = Number(tx.amount);
-    if (!Number.isFinite(amount) || amount < 0) continue;
+    if (!Number.isSafeInteger(amount) || amount < 0) continue;
 
     if (tx.type === "settlement") {
       const receiver = tx.receiver || (tx.payer === "Benson" ? "佩筠" : "Benson");
@@ -125,7 +125,7 @@ export function parseNaturalLanguage(input, operator, now = new Date()) {
   // Repayment intent is parsed before expense intent to avoid treating a transfer as spending.
   const repayment = text.match(/(Benson|佩筠)\s*還給\s*(Benson|佩筠)\s*([0-9][0-9,]*(?:\.\d+)?)\s*(?:元|塊)?/i);
   if (repayment) {
-    const payer=repayment[1], receiver=repayment[2], amount=Math.round(Number(repayment[3].replace(/,/g,"")));
+    const payer=repayment[1], receiver=repayment[2], amount=Number(repayment[3].replace(/,/g,""));
     if(payer===receiver||!Number.isSafeInteger(amount)||amount<=0) return {ok:false,error:"請確認還款人、收款人及金額"};
     return {ok:true,transaction:{type:"settlement",item:"還款",amount,payer,receiver,date,isPending:false,createdAt:Date.now(),sourceText:raw}};
   }
@@ -136,7 +136,7 @@ export function parseNaturalLanguage(input, operator, now = new Date()) {
   // Missing payer defaults to the currently selected operator identity.
   const payer = /我付|我付款|我先付/.test(text) ? operator : payerMatch ? payerMatch[1] : operator;
   const amountMatch = text.match(/(?:NT\$?\s*)?([0-9][0-9,]*(?:\.\d+)?)\s*(?:元|塊)?/);
-  const parsedAmount = amountMatch ? Math.round(Number(amountMatch[1].replace(/,/g,""))) : null;
+  const parsedAmount = amountMatch ? Number(amountMatch[1].replace(/,/g,"")) : null;
   const pending = pendingMarker || parsedAmount === null;
   const amount = pending ? 0 : parsedAmount;
   if(!pending && (!Number.isSafeInteger(amount)||amount<=0))
