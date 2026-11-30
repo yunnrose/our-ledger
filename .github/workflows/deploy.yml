@@ -28,7 +28,7 @@ jobs:
           node-version: 22
 
       - name: Run deterministic domain and rules static tests
-        run: node --test tests/ledger-core.test.js tests/ledger-v2.test.js tests/firebase-rules-static.test.js
+        run: node --test tests/ledger-core.test.js tests/ledger-v2.test.js tests/firebase-rules-static.test.js tests/frontend-contract.test.js
 
       - name: Install Firebase emulator test dependencies
         run: npm install --no-save --no-package-lock firebase-tools @firebase/rules-unit-testing firebase
