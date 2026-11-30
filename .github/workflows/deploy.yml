@@ -71,11 +71,18 @@ jobs:
           fi
           node --check js/firebase-config.js
 
+      - name: Assemble v2 site
+        run: |
+          rm -rf dist
+          mkdir -p dist/js
+          cp -R v2/. dist/
+          cp js/firebase-config.js dist/js/firebase-config.js
+          sed -i 's|../js/firebase-config.js|./js/firebase-config.js|' dist/app.js
+
       - name: Publish static site to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: .
+          publish_dir: dist
           force_orphan: true
-          exclude_assets: '.github,tests,docs,README.md,.gitignore,database.rules.example.json'
