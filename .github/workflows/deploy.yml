@@ -27,8 +27,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run ledger domain tests
-        run: node --test tests/*.test.js
+      - name: Run deterministic domain and rules static tests
+        run: node --test tests/ledger-core.test.js tests/ledger-v2.test.js tests/firebase-rules-static.test.js
+
+      - name: Install Firebase emulator test dependencies
+        run: npm install --no-save --no-package-lock firebase-tools @firebase/rules-unit-testing firebase
+
+      - name: Run Realtime Database rules emulator tests
+        run: npx firebase emulators:exec --only database --project demo-our-little-ledger "node --test tests/firebase-rules-emulator.test.js"
 
       - name: Check JavaScript syntax
         run: |
