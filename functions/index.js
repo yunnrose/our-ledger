@@ -4,7 +4,9 @@ const { getAuth } = require("firebase-admin/auth");
 const { getDatabase } = require("firebase-admin/database");
 const { createHash, randomUUID } = require("node:crypto");
 
-initializeApp({\n  databaseURL: process.env.FIREBASE_DATABASE_URL || "https://our-ledger-2b0cc-default-rtdb.asia-southeast1.firebasedatabase.app"\n});
+initializeApp({
+  databaseURL: process.env.FIREBASE_DATABASE_URL || "https://our-ledger-2b0cc-default-rtdb.asia-southeast1.firebasedatabase.app"
+});
 const REGION = "asia-southeast1";
 const ROOT = "ourLittleLedger";
 const MEMBERS = Object.freeze({
